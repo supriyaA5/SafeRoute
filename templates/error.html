@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}{{ code }} - {{ title }} | SafeRoute{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card card-surface center-text">
+        <h2>{{ code }} — {{ title }}</h2>
+        <p class="auth-subtitle">{{ message }}</p>
+        <div class="hero-actions">
+            <a href="{{ url_for('home') }}" class="btn">Back to Home</a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+

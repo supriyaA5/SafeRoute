@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}SafeRoute - Women & Student Safety Route Analyzer{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+
+<header class="site-header">
+    <nav class="navbar" aria-label="Primary Navigation">
+        <a href="{{ url_for('home') }}" class="brand-logo">
+            <span aria-hidden="true">🛡️</span> SafeRoute
+        </a>
+
+        <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+
+        <div class="nav-menu" id="navMenu">
+            <div class="nav-links">
+                <a href="{{ url_for('home') }}#home">Home</a>
+                <a href="{{ url_for('home') }}#planner">Route Planner</a>
+                <a href="{{ url_for('home') }}#facilities">Emergency Facilities</a>
+                <a href="{{ url_for('home') }}#reports">Community Reports</a>
+                <a href="{{ url_for('home') }}#about">About</a>
+            </div>
+
+            <div class="nav-auth">
+                {% if current_user %}
+                    <a href="{{ url_for('submit_report_page') }}" class="nav-pill-link">Report Concern</a>
+                    <a href="{{ url_for('my_reports') }}" class="nav-pill-link">My Reports</a>
+                    {% if current_user.role == 'admin' %}
+                        <a href="{{ url_for('admin_dashboard') }}" class="nav-pill-link nav-admin">Admin Dashboard</a>
+                    {% endif %}
+                    <span class="user-badge" title="Signed in as {{ current_user.username }}">
+                        {{ current_user.username }}
+                    </span>
+                    <form action="{{ url_for('logout') }}" method="POST" class="inline-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline btn-sm">Logout</button>
+                    </form>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-outline btn-sm">Login</a>
+                    <a href="{{ url_for('register') }}" class="btn btn-sm">Register</a>
+                    {% if needs_admin_setup %}
+                        <a href="{{ url_for('admin_setup') }}" class="nav-setup-link">Admin Setup</a>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="flash-container" role="status" aria-live="polite">
+            {% for category, message in messages %}
+                <div class="flash-message flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+    <p>© 2026 SafeRoute | Travel Smart, Stay Aware.</p>
+    <p class="footer-note">
+        Map &amp; facility data powered by OpenStreetMap, Nominatim, Overpass &amp; OSRM. Community safety reports reflect unverified user submissions.
+    </p>
+</footer>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const toggle = document.getElementById("navToggle");
+    const menu = document.getElementById("navMenu");
+    if (toggle && menu) {
+        toggle.addEventListener("click", function () {
+            const isOpen = menu.classList.toggle("open");
+            toggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        });
+        menu.querySelectorAll("a").forEach(function (link) {
+            link.addEventListener("click", function () {
+                menu.classList.remove("open");
+                toggle.setAttribute("aria-expanded", "false");
+            });
+        });
+    }
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
+

@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - SafeRoute{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+    <div class="container">
+        <div class="dashboard-header">
+            <div>
+                <h2>Admin Dashboard — Community Safety Moderation</h2>
+                <p class="section-subtitle">
+                    Review submitted reports, inspect details, update moderation status, and remove inappropriate or duplicate entries.
+                </p>
+            </div>
+            <a href="{{ url_for('home') }}#planner" class="btn btn-outline">View Live Map</a>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card card-surface">
+                <span class="kpi-label">Total Submitted Reports</span>
+                <strong class="kpi-value">{{ total_reports }}</strong>
+            </div>
+            <div class="kpi-card card-surface">
+                <span class="kpi-label">Registered Users</span>
+                <strong class="kpi-value">{{ total_users }}</strong>
+            </div>
+            {% for cat in category_counts %}
+                <div class="kpi-card card-surface">
+                    <span class="kpi-label">{{ cat.label }}</span>
+                    <strong class="kpi-value" style="color: {{ cat.marker_color }};">{{ cat.count }}</strong>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="card-surface filter-bar-card">
+            <form method="GET" action="{{ url_for('admin_dashboard') }}" class="admin-filter-form">
+                <div class="form-group">
+                    <label for="adminCategoryFilter">Category</label>
+                    <select id="adminCategoryFilter" name="category">
+                        <option value="all" {% if selected_category == 'all' %}selected{% endif %}>All Categories</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>
+                                {{ cat.label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="adminStatusFilter">Status</label>
+                    <select id="adminStatusFilter" name="status">
+                        <option value="all" {% if selected_status == 'all' %}selected{% endif %}>All Statuses</option>
+                        <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option>
+                        <option value="reviewed" {% if selected_status == 'reviewed' %}selected{% endif %}>Reviewed</option>
+                        <option value="resolved" {% if selected_status == 'resolved' %}selected{% endif %}>Resolved</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="adminSearch">Search</label>
+                    <input
+                        type="search"
+                        id="adminSearch"
+                        name="q"
+                        value="{{ search_query }}"
+                        placeholder="Location, description, or user..."
+                    >
+                </div>
+
+                <div class="filter-actions">
+                    <button type="submit" class="btn">Apply Filters</button>
+                    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline">Reset</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="card-surface table-card">
+            <h3>Community Reports ({{ filtered_count }} matching)</h3>
+            {% if reports %}
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Category</th>
+                                <th>Location</th>
+                                <th>Reporter</th>
+                                <th>Submitted (UTC)</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for report in reports %}
+                                <tr>
+                                    <td>#{{ report.id }}</td>
+                                    <td>
+                                        <span class="cat-badge" style="--badge-color: {{ report.marker_color }};">
+                                            {{ report.category_label }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <strong>{{ report.location_name }}</strong>
+                                        <div class="table-snippet">{{ report.description[:80] }}{% if report.description|length > 80 %}...{% endif %}</div>
+                                    </td>
+                                    <td>@{{ report.author_username }}</td>
+                                    <td>{{ report.created_at }}</td>
+                                    <td>
+                                        <form method="POST" action="{{ url_for('admin_update_report_status_form', report_id=report.id) }}" class="status-form">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <select name="status" aria-label="Change status for report {{ report.id }}" onchange="this.form.submit()">
+                                                <option value="active" {% if report.status == 'active' %}selected{% endif %}>Active</option>
+                                                <option value="reviewed" {% if report.status == 'reviewed' %}selected{% endif %}>Reviewed</option>
+                                                <option value="resolved" {% if report.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                                            </select>
+                                        </form>
+                                    </td>
+                                    <td class="actions-cell">
+                                        <button
+                                            type="button"
+                                            class="btn btn-outline btn-xs view-report-btn"
+                                            data-id="{{ report.id }}"
+                                            data-category="{{ report.category_label }}"
+                                            data-location="{{ report.location_name }}"
+                                            data-description="{{ report.description }}"
+                                            data-author="{{ report.author_username }}"
+                                            data-created="{{ report.created_at }}"
+                                            data-status="{{ report.status }}"
+                                            data-lat="{{ report.latitude if report.latitude is not none else '' }}"
+                                            data-lon="{{ report.longitude if report.longitude is not none else '' }}"
+                                        >
+                                            Details
+                                        </button>
+
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for('admin_delete_report_form', report_id=report.id) }}"
+                                            class="inline-form"
+                                            onsubmit="return confirm('Permanently delete report #{{ report.id }}?');"
+                                        >
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-danger btn-xs">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="muted-text">No reports match the current filters.</p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<div id="reportDetailModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card card-surface">
+        <div class="modal-header">
+            <h3 id="modalTitle">Report Details</h3>
+            <button type="button" id="closeModalBtn" class="btn btn-outline btn-xs" aria-label="Close modal">✕</button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const modal = document.getElementById("reportDetailModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+    const closeBtn = document.getElementById("closeModalBtn");
+
+    function closeModal() {
+        modal.classList.add("hidden");
+    }
+
+    document.querySelectorAll(".view-report-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            const d = btn.dataset;
+            modalTitle.textContent = "Report #" + d.id + " — " + d.category;
+            modalBody.textContent = "";
+
+            const rows = [
+                ["Location", d.location],
+                ["Category", d.category],
+                ["Status", d.status],
+                ["Submitted By", "@" + d.author],
+                ["Submitted At (UTC)", d.created],
+                ["Coordinates", d.lat && d.lon ? d.lat + ", " + d.lon : "Not provided"],
+                ["Description", d.description]
+            ];
+
+            rows.forEach(function ([label, value]) {
+                const p = document.createElement("p");
+                p.className = "modal-detail-row";
+                const strong = document.createElement("strong");
+                strong.textContent = label + ": ";
+                const span = document.createElement("span");
+                span.textContent = value;
+                p.appendChild(strong);
+                p.appendChild(span);
+                modalBody.appendChild(p);
+            });
+
+            modal.classList.remove("hidden");
+        });
+    });
+
+    if (closeBtn) {
+        closeBtn.addEventListener("click", closeModal);
+    }
+    modal.addEventListener("click", function (event) {
+        if (event.target === modal) {
+            closeModal();
+        }
+    });
+});
+</script>
+{% endblock %}
+

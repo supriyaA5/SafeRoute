@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Administrator Setup - SafeRoute{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card card-surface">
+        <h2>Initial Administrator Setup</h2>
+        <p class="auth-subtitle">
+            No administrator exists yet. Create the first administrator account to manage community safety reports.
+        </p>
+
+        <form method="POST" action="{{ url_for('admin_setup') }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="full_name">Administrator Name</label>
+                <input
+                    type="text"
+                    id="full_name"
+                    name="full_name"
+                    value="{{ form_data.get('full_name', '') }}"
+                    required
+                    placeholder="e.g., Campus Safety Admin"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="username">Admin Username</label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    value="{{ form_data.get('username', '') }}"
+                    required
+                    pattern="[A-Za-z0-9_]{3,30}"
+                    placeholder="e.g., safety_admin"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="email">Admin Email</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value="{{ form_data.get('email', '') }}"
+                    required
+                    placeholder="admin@example.com"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password (min 8 chars)</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    required
+                    minlength="8"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password">Confirm Password</label>
+                <input
+                    type="password"
+                    id="confirm_password"
+                    name="confirm_password"
+                    required
+                    minlength="8"
+                >
+            </div>
+
+            <button type="submit" class="btn btn-full">Create Administrator</button>
+        </form>
+    </div>
+</section>
+{% endblock %}
+

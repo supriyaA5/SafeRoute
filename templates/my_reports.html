@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}My Safety Reports - SafeRoute{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+    <div class="container">
+        <div class="dashboard-header">
+            <div>
+                <h2>My Account &amp; Safety Reports</h2>
+                <p class="section-subtitle">
+                    Signed in as <strong>{{ current_user.full_name }}</strong> (@{{ current_user.username }})
+                    {% if current_user.last_login_at %} · Last login: {{ current_user.last_login_at }} UTC{% endif %}
+                </p>
+            </div>
+            <div class="dashboard-actions">
+                <a href="{{ url_for('submit_report_page') }}" class="btn">+ Submit New Report</a>
+                <a href="{{ url_for('home') }}#planner" class="btn btn-outline">Open Route Planner</a>
+            </div>
+        </div>
+
+        <div class="card-surface table-card">
+            <h3>Your Submitted Reports ({{ reports|length }})</h3>
+            {% if reports %}
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Category</th>
+                                <th>Location</th>
+                                <th>Coordinates</th>
+                                <th>Description</th>
+                                <th>Status</th>
+                                <th>Submitted</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for report in reports %}
+                                <tr>
+                                    <td>#{{ report.id }}</td>
+                                    <td>
+                                        <span class="cat-badge" style="--badge-color: {{ report.marker_color }};">
+                                            {{ report.category_label }}
+                                        </span>
+                                    </td>
+                                    <td>{{ report.location_name }}</td>
+                                    <td>
+                                        {% if report.latitude is not none and report.longitude is not none %}
+                                            {{ "%.4f"|format(report.latitude) }}, {{ "%.4f"|format(report.longitude) }}
+                                        {% else %}
+                                            <span class="muted-text">Not provided</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="desc-cell">{{ report.description }}</td>
+                                    <td><span class="status-pill status-{{ report.status }}">{{ report.status|capitalize }}</span></td>
+                                    <td>{{ report.created_at }}</td>
+                                    <td>
+                                        <button
+                                            type="button"
+                                            class="btn btn-danger btn-xs delete-own-report"
+                                            data-report-id="{{ report.id }}"
+                                        >
+                                            Delete
+                                        </button>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="muted-text">You have not submitted any community safety reports yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="card-surface table-card" style="margin-top: 24px;">
+            <h3>Recent Login Activity</h3>
+            {% if recent_logins %}
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Result</th>
+                                <th>IP Address</th>
+                                <th>Timestamp (UTC)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in recent_logins %}
+                                <tr>
+                                    <td>
+                                        {% if entry.success %}
+                                            <span class="status-pill status-resolved">Successful</span>
+                                        {% else %}
+                                            <span class="status-pill status-active">Failed</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ entry.ip_address or 'Local' }}</td>
+                                    <td>{{ entry.created_at }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="muted-text">No login records found.</p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute("content");
+    document.querySelectorAll(".delete-own-report").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+            const reportId = btn.getAttribute("data-report-id");
+            if (!confirm("Delete report #" + reportId + "? This action cannot be undone.")) {
+                return;
+            }
+            const res = await fetch("/api/reports/" + reportId, {
+                method: "DELETE",
+                headers: { "X-CSRFToken": csrfToken }
+            });
+            if (res.ok) {
+                window.location.reload();
+            } else {
+                const payload = await res.json().catch(() => ({}));
+                alert(payload.error || "Could not delete report.");
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
+

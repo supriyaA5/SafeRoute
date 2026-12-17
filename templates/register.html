@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Register - SafeRoute{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card card-surface">
+        <h2>Create Your SafeRoute Account</h2>
+        <p class="auth-subtitle">Join the community to report poorly lit streets and safety concerns along your routes.</p>
+
+        <form method="POST" action="{{ url_for('register') }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="full_name">Full Name</label>
+                <input
+                    type="text"
+                    id="full_name"
+                    name="full_name"
+                    value="{{ form_data.get('full_name', '') }}"
+                    required
+                    minlength="2"
+                    maxlength="80"
+                    placeholder="e.g., Ananya Sharma"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    value="{{ form_data.get('username', '') }}"
+                    required
+                    minlength="3"
+                    maxlength="30"
+                    pattern="[A-Za-z0-9_]{3,30}"
+                    placeholder="Letters, numbers, underscores (3-30)"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value="{{ form_data.get('email', '') }}"
+                    required
+                    autocomplete="email"
+                    placeholder="you@example.com"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    required
+                    minlength="8"
+                    autocomplete="new-password"
+                    placeholder="At least 8 characters"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password">Confirm Password</label>
+                <input
+                    type="password"
+                    id="confirm_password"
+                    name="confirm_password"
+                    required
+                    minlength="8"
+                    autocomplete="new-password"
+                    placeholder="Re-enter your password"
+                >
+            </div>
+
+            <button type="submit" class="btn btn-full">Create Account</button>
+        </form>
+
+        <p class="auth-footer">
+            Already registered? <a href="{{ url_for('login') }}">Log in here</a>
+        </p>
+    </div>
+</section>
+{% endblock %}
+

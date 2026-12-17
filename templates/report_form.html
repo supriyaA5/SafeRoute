@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Submit Safety Report - SafeRoute{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card card-surface report-page-card">
+        <h2>Submit a Community Safety Report</h2>
+        <p class="auth-subtitle">
+            Help fellow women and student travelers stay informed about poorly lit streets or unsafe areas.
+        </p>
+
+        <form method="POST" action="{{ url_for('submit_report_page') }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="pageReportLocation">Location / Street / Landmark</label>
+                <div class="input-row">
+                    <input
+                        type="text"
+                        id="pageReportLocation"
+                        name="location_name"
+                        value="{{ form_data.get('location_name', '') }}"
+                        required
+                        minlength="3"
+                        maxlength="200"
+                        placeholder="e.g., Library North Footpath"
+                    >
+                    <button type="button" id="pageGpsBtn" class="btn btn-outline btn-xs">📍 Use GPS</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="pageReportCategory">Report Category</label>
+                <select id="pageReportCategory" name="category" required>
+                    <option value="">-- Select Category --</option>
+                    {% for cat in categories %}
+                        <option
+                            value="{{ cat.slug }}"
+                            {% if form_data.get('category') == cat.slug %}selected{% endif %}
+                        >
+                            {{ cat.label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-row-two">
+                <div class="form-group">
+                    <label for="pageReportLat">Latitude (optional)</label>
+                    <input
+                        type="number"
+                        step="any"
+                        id="pageReportLat"
+                        name="latitude"
+                        value="{{ form_data.get('latitude', '') }}"
+                        placeholder="e.g., 28.6139"
+                    >
+                </div>
+                <div class="form-group">
+                    <label for="pageReportLon">Longitude (optional)</label>
+                    <input
+                        type="number"
+                        step="any"
+                        id="pageReportLon"
+                        name="longitude"
+                        value="{{ form_data.get('longitude', '') }}"
+                        placeholder="e.g., 77.2090"
+                    >
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="pageReportDescription">Description</label>
+                <textarea
+                    id="pageReportDescription"
+                    name="description"
+                    rows="4"
+                    required
+                    minlength="10"
+                    maxlength="1000"
+                    placeholder="Provide clear details about the safety concern..."
+                >{{ form_data.get('description', '') }}</textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-full">Submit Report</button>
+                <a href="{{ url_for('home') }}#reports" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const gpsBtn = document.getElementById("pageGpsBtn");
+    const latInput = document.getElementById("pageReportLat");
+    const lonInput = document.getElementById("pageReportLon");
+    const locInput = document.getElementById("pageReportLocation");
+
+    if (gpsBtn && navigator.geolocation) {
+        gpsBtn.addEventListener("click", function () {
+            gpsBtn.disabled = true;
+            gpsBtn.textContent = "Locating...";
+            navigator.geolocation.getCurrentPosition(
+                async function (pos) {
+                    const lat = pos.coords.latitude.toFixed(6);
+                    const lon = pos.coords.longitude.toFixed(6);
+                    latInput.value = lat;
+                    lonInput.value = lon;
+                    if (!locInput.value.trim()) {
+                        try {
+                            const res = await fetch("/api/reverse-geocode?lat=" + lat + "&lon=" + lon);
+                            if (res.ok) {
+                                const data = await res.json();
+                                locInput.value = data.display_name || (lat + ", " + lon);
+                            }
+                        } catch (_) {}
+                    }
+                    gpsBtn.disabled = false;
+                    gpsBtn.textContent = "📍 Use GPS";
+                },
+                function () {
+                    alert("Could not get your GPS position. Please check browser location permissions.");
+                    gpsBtn.disabled = false;
+                    gpsBtn.textContent = "📍 Use GPS";
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        });
+    }
+});
+</script>
+{% endblock %}
+

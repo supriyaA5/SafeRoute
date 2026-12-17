@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Login - SafeRoute{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card card-surface">
+        <h2>Welcome Back to SafeRoute</h2>
+        <p class="auth-subtitle">Sign in to submit safety reports, manage your entries, or access the dashboard.</p>
+
+        <form method="POST" action="{{ url_for('login') }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+
+            <div class="form-group">
+                <label for="identifier">Email or Username</label>
+                <input
+                    type="text"
+                    id="identifier"
+                    name="identifier"
+                    value="{{ identifier or '' }}"
+                    required
+                    autocomplete="username"
+                    placeholder="Enter your email or username"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    required
+                    autocomplete="current-password"
+                    placeholder="Enter your password"
+                >
+            </div>
+
+            <button type="submit" class="btn btn-full">Login</button>
+        </form>
+
+        <p class="auth-footer">
+            New to SafeRoute? <a href="{{ url_for('register') }}">Create an account</a>
+        </p>
+        {% if needs_admin_setup %}
+            <p class="auth-footer">
+                First-time deployment? <a href="{{ url_for('admin_setup') }}">Set up administrator account</a>
+            </p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
